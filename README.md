@@ -325,6 +325,8 @@ python scripts/make_walkthrough.py    # walkthrough video and GIF (needs ffmpeg)
 python scripts/run_sql.py             # SQLite queries on the run export
 ```
 
+For scheduled runs (for example from cron), `scripts/run_nightly.sh` verifies the raw files against `data/raw/SHA256SUMS`, runs the fast pipeline with `make nightly` and appends a timestamped OK or FAIL line to `logs/nightly.log`. Unlike `make run`, it never downloads data: a missing or altered raw file stops the run and is logged (`DATA ERROR: MISSING secom.data` or `CHECKSUM MISMATCH`), so lost data is restored from backup instead of being silently replaced. Example crontab line: `0 2 * * * VENV=$HOME/secom-spc/.venv $HOME/secom-spc/scripts/run_nightly.sh`.
+
 Every number in this document is written to `reports/summary.json` by the pipeline. Parameters (phase boundary rule, re-baselining and rolling windows, chart constants, PCA variance target, model settings) are defined in [src/secom_spc/config.py](src/secom_spc/config.py). Proxy-specification Cpk and Ppk values, which are not used in this report, are in `reports/tables/capability_proxy_specs.csv`.
 
 ### Repository structure
@@ -347,7 +349,7 @@ src/secom_spc/
   pipeline.py       end-to-end analysis, one function per stage
 tests/              unit tests: constants, run rules, change point, MSPC, leakage, confounding
 docs/               methodology, Spotfire specification, interactive dashboard (index.html), walkthrough
-scripts/            data download, dashboard builder, walkthrough renderer, Excel workbook builder, SQL runner
+scripts/            data download and checksum check, nightly runner, dashboard builder, walkthrough renderer, Excel workbook builder, SQL runner
 sql/                SQLite queries for failure rates, rolling statistics and alarm burden
 spotfire/           Spotfire analysis file
 jmp/                JMP script that rebuilds the charts from the exports
