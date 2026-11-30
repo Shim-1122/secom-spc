@@ -327,6 +327,17 @@ python scripts/run_sql.py             # SQLite queries on the run export
 
 For scheduled runs (for example from cron), `scripts/run_nightly.sh` verifies the raw files against `data/raw/SHA256SUMS`, runs the fast pipeline with `make nightly` and appends a timestamped OK or FAIL line to `logs/nightly.log`. Unlike `make run`, it never downloads data: a missing or altered raw file stops the run and is logged (`DATA ERROR: MISSING secom.data` or `CHECKSUM MISMATCH`), so lost data is restored from backup instead of being silently replaced. Example crontab line: `0 2 * * * VENV=$HOME/secom-spc/.venv $HOME/secom-spc/scripts/run_nightly.sh`.
 
+**Tested on Ubuntu 24.04 (WSL2 on Windows), Python 3.12.3.** From a fresh install: raw-data checksums verified, lint clean, 41 tests passed in 1.98 s, and the SQL queries returned the figures above, both from `scripts/run_sql.py` and by hand in the `sqlite3` shell. A manual nightly run finished in 301 s. A cron-triggered run then started on schedule with no user input and finished in 298 s:
+
+```text
+2026-11-30 11:27:07 START
+2026-11-30 11:32:08 END OK 301s
+2026-11-30 12:16:01 START
+2026-11-30 12:20:59 END OK 298s
+```
+
+Two notes for WSL users. Ubuntu shuts down when no terminal is open, so a cron job only fires while WSL is running; keep a terminal open or start the job from Windows Task Scheduler with `wsl -d Ubuntu-24.04 -- bash -lc "..."`. On a fresh system `crontab -l` exits with an error because no crontab exists yet, so a setup script running under `set -o pipefail` needs `|| true` when it edits the crontab, or it stops silently before installing the job.
+
 Every number in this document is written to `reports/summary.json` by the pipeline. Parameters (phase boundary rule, re-baselining and rolling windows, chart constants, PCA variance target, model settings) are defined in [src/secom_spc/config.py](src/secom_spc/config.py). Proxy-specification Cpk and Ppk values, which are not used in this report, are in `reports/tables/capability_proxy_specs.csv`.
 
 ### Repository structure
