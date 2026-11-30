@@ -1,6 +1,6 @@
 PY ?= python
 
-.PHONY: install data run fast test lint clean
+.PHONY: install data run fast test lint sql clean
 
 install:
 	$(PY) -m pip install -e ".[dev]"
@@ -16,6 +16,9 @@ fast: data
 
 test:
 	$(PY) -m pytest -q
+
+sql:
+	$(PY) scripts/run_sql.py
 
 lint:
 	ruff check src tests scripts

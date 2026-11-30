@@ -7,7 +7,7 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         python-version: ["3.10", "3.12"]
@@ -24,3 +24,5 @@ jobs:
         run: pytest -q
       - name: Smoke-run pipeline (fast mode)
         run: python -m secom_spc.pipeline --fast
+      - name: SQL queries (SQLite)
+        run: python scripts/run_sql.py 3
