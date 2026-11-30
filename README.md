@@ -281,6 +281,18 @@ The dashboard is live at [https://shim-1122.github.io/secom-spc/](https://shim-1
 
 For sensor S028 and change point run 737 the macro reports 4.52 alarms per day with frozen limits and 0.10 with re-baselined limits, the same figures as the Python code. Tested in Excel for Mac. `scripts/build_excel.py` rebuilds the data sheets from the exports.
 
+### 5.5 SQL (SQLite)
+
+[sql/secom_queries.sql](sql/secom_queries.sql) repeats the main KPI calculations in SQL against the run-level export, for readers who work from a database. `python scripts/run_sql.py` loads `reports/exports/runs.csv` (1,567 runs) into an in-memory SQLite database and runs five queries:
+
+1. Failure rate by SPC phase: 9.10% before the change point (67 of 736 runs) and 4.45% after (37 of 831).
+2. Failure rate by week, which falls from 23.1% in the first week to 1.5% by week 35.
+3. Rolling 7-day failure rate and mean Hotelling T² per day, using window functions.
+4. Days with a failure rate above a binomial 3-sigma limit: five days, including 10 August (5 of 12 runs failed).
+5. Alarm burden per day: 14.78 alarms per day with frozen Phase I limits and 0.30 with re-baselined limits in the monitoring period.
+
+These agree with the Python results in Sections 4.1 and 4.4. The script uses only the Python standard library.
+
 ## 6. Limitations
 
 Sensor identities, units and specification limits are unknown, so no sensor can be interpreted physically and capability cannot be assessed. Without lot, wafer, tool or chamber identifiers, commonality analysis, often the first step in a real yield investigation, is not possible. The data contain 104 failures, 26 in the test partition and 28 in the monitoring period, so confidence intervals are wide and differences of a few hundredths in AUC are not meaningful. The outcome comes from a downstream test that may depend on steps not represented here. Runs are treated as independent, although autocorrelation is likely and would raise univariate alarm rates. The change point is estimated, not recorded; its plateau spans 4 to 9 September. The Spotfire dashboard (Section 5.1) covers four of the five pages in [docs/spotfire_dashboard.md](docs/spotfire_dashboard.md). The JMP script in [jmp/secom_spc.jsl](jmp/secom_spc.jsl) was run manually in JMP 19 (Section 5.2) but is not part of continuous integration.
@@ -310,6 +322,7 @@ python -m secom_spc.pipeline --fast   # reduced bootstrap; no shuffled CV; about
 pytest                                # 41 unit tests
 python scripts/build_dashboard.py     # interactive dashboard, docs/index.html
 python scripts/make_walkthrough.py    # walkthrough video and GIF (needs ffmpeg)
+python scripts/run_sql.py             # SQLite queries on the run export
 ```
 
 Every number in this document is written to `reports/summary.json` by the pipeline. Parameters (phase boundary rule, re-baselining and rolling windows, chart constants, PCA variance target, model settings) are defined in [src/secom_spc/config.py](src/secom_spc/config.py). Proxy-specification Cpk and Ppk values, which are not used in this report, are in `reports/tables/capability_proxy_specs.csv`.
@@ -334,7 +347,8 @@ src/secom_spc/
   pipeline.py       end-to-end analysis, one function per stage
 tests/              unit tests: constants, run rules, change point, MSPC, leakage, confounding
 docs/               methodology, Spotfire specification, interactive dashboard (index.html), walkthrough
-scripts/            data download, dashboard builder, walkthrough renderer, Excel workbook builder
+scripts/            data download, dashboard builder, walkthrough renderer, Excel workbook builder, SQL runner
+sql/                SQLite queries for failure rates, rolling statistics and alarm burden
 spotfire/           Spotfire analysis file
 jmp/                JMP script that rebuilds the charts from the exports
 excel/              Excel workbook (.xlsm) and VBA module for SPC limits, charts and re-baselining
